@@ -85,6 +85,7 @@ export class GameEngine {
   private coinsEarned = 0;
   private kills = 0;
   private bossesKilled = 0;
+  private hitsTaken = 0;
   private wave = 1;
   private level = 1;
   private xp = 0;
@@ -356,6 +357,7 @@ export class GameEngine {
     this.coinsEarned = 0;
     this.kills = 0;
     this.bossesKilled = 0;
+    this.hitsTaken = 0;
     this.wave = 1;
     this.level = 1;
     this.xp = 0;
@@ -1031,7 +1033,7 @@ export class GameEngine {
       name: BOSS_NAMES[(level - 1) % BOSS_NAMES.length],
       x: this.width * 0.5,
       y: -90,
-      targetY: Math.min(150, this.height * 0.2),
+      targetY: Math.max(198, this.height * 0.25),
       hp: baseHp,
       maxHp: baseHp,
       phase: 0,
@@ -1585,6 +1587,7 @@ export class GameEngine {
 
     const theme = this.getTheme();
     this.shields -= 1;
+    this.hitsTaken += 1;
     if (this.boss.active) this.boss.damagedThisFight = true;
     this.player.invulnTimer = 2.0;
     this.hitstopTimer = 0.055;
@@ -1815,7 +1818,14 @@ export class GameEngine {
   private finishRun(): void {
     this.phase = 'RESULT';
     this.sound.setMood('TITLE');
-    const rank = computeRank(this.score, this.mode);
+    const rank = computeRank({
+      score: this.score,
+      mode: this.mode,
+      elapsedTime: this.elapsedTime,
+      kills: this.kills,
+      bossesKilled: this.bossesKilled,
+      hitsTaken: this.hitsTaken,
+    });
 
     // Persist chips & cumulative stats
     this.data.chips += this.coinsEarned;
@@ -1900,6 +1910,7 @@ export class GameEngine {
       bulletTimeFactor: this.bulletTimeTimer > 0 ? 0.36 : 1,
       highRiskLineY: this.getHighRiskLineY(),
       highRiskActive: this.player.y <= this.getHighRiskLineY(),
+      isTitle: this.phase === 'TITLE',
       player: {
         x: this.player.x,
         y: this.player.y,

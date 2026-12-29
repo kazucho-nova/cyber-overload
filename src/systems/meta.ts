@@ -89,8 +89,15 @@ export function pullDecryptGacha(data: PersistentData): DecryptResult | null {
   data.stats.gachaPulls += 1;
 
   const rarity = rollGachaRarity();
-  const candidates = GACHA_POOL.filter((g) => g.rarity === rarity);
-  const pool = candidates.length > 0 ? candidates : GACHA_POOL;
+  const unownedAll = GACHA_POOL.filter((g) => !data.ownedGachaIds.includes(g.id));
+  let pool: GachaItemDef[];
+  if (unownedAll.length > 0) {
+    const unownedRarity = unownedAll.filter((g) => g.rarity === rarity);
+    pool = unownedRarity.length > 0 ? unownedRarity : unownedAll;
+  } else {
+    const byRarity = GACHA_POOL.filter((g) => g.rarity === rarity);
+    pool = byRarity.length > 0 ? byRarity : GACHA_POOL;
+  }
   const item = pool[Math.floor(Math.random() * pool.length)];
 
   const isDuplicate = data.ownedGachaIds.includes(item.id);
@@ -98,9 +105,9 @@ export function pullDecryptGacha(data: PersistentData): DecryptResult | null {
 
   if (isDuplicate) {
     refundChips =
-      item.rarity === 'MYTHIC' ? 220 :
-      item.rarity === 'EPIC' ? 120 :
-      item.rarity === 'RARE' ? 75 : 45;
+      item.rarity === 'MYTHIC' ? 240 :
+      item.rarity === 'EPIC' ? 150 :
+      item.rarity === 'RARE' ? 105 : 75;
     data.chips += refundChips;
   } else {
     data.ownedGachaIds.push(item.id);

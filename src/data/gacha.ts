@@ -186,10 +186,17 @@ export const GACHA_POOL: GachaItemDef[] = [
   },
 ];
 
+export const GACHA_RATES: { rarity: Rarity; pct: number }[] = [
+  { rarity: 'COMMON', pct: 42 },
+  { rarity: 'RARE', pct: 34 },
+  { rarity: 'EPIC', pct: 18 },
+  { rarity: 'MYTHIC', pct: 6 },
+];
+
 export function rollGachaRarity(): Rarity {
-  const r = Math.random();
-  if (r < 0.06) return 'MYTHIC';
-  if (r < 0.24) return 'EPIC';
-  if (r < 0.58) return 'RARE';
+  const r = Math.random() * 100;
+  if (r < 6) return 'MYTHIC';
+  if (r < 24) return 'EPIC';
+  if (r < 58) return 'RARE';
   return 'COMMON';
 }

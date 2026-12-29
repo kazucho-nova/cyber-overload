@@ -1,9 +1,10 @@
 import { ACHIEVEMENTS } from '../data/achievements';
-import { DECRYPT_COST, GACHA_POOL, RARITY_COLORS } from '../data/gacha';
+import { DECRYPT_COST, GACHA_POOL, GACHA_RATES, RARITY_COLORS } from '../data/gacha';
 import { SHIP_LIST } from '../data/ships';
 import { THEME_LIST, THEMES } from '../data/themes';
 import { getTreeCost, TREE_NODE_LIST } from '../data/upgrades';
 import type {
+  AppLang,
   GameMode,
   HudSnapshot,
   PersistentData,
@@ -27,6 +28,106 @@ import { ICONS } from './icons';
 
 type HangarTab = 'SHIPS' | 'TREE' | 'DECRYPT' | 'MISSIONS' | 'THEME' | 'RANK' | 'CONFIG';
 
+const ACH_JP: Record<string, string> = {
+  graze_100: '1プレイで100 GRAZE',
+  boss_no_hit: 'ボスをノーダメ撃破',
+  emp_150: 'EMPで150発消去',
+  score_1m: '累計100万スコア',
+  kills_500: '累計500体撃破',
+  combo_250: '最大250コンボ',
+  coins_5k: '累計5,000チップ',
+  boss_5: 'ボス5体撃破',
+  evo_1: 'OVERCLOCK進化',
+  lv_12: 'LV.12に到達',
+};
+
+const TEXT: Record<AppLang, Record<string, string>> = {
+  EN: {
+    deploy: 'DEPLOY',
+    hangar: 'HANGAR',
+    decrypt: 'DECRYPT',
+    rank: 'TOP 10',
+    settings: 'SET',
+    resume: 'RESUME',
+    retry: 'RETRY',
+    title: 'TITLE',
+    paused: 'PAUSED',
+    cardPng: 'CARD PNG',
+    chips: 'CHIPS',
+    owned: 'OWNED',
+    noDup: 'NO DUP UNTIL ALL OWNED',
+    bgm: 'BGM',
+    se: 'SE',
+    reduced: 'REDUCED FLASH / SHAKE',
+    quality: 'GRAPHICS QUALITY',
+    haptics: 'HAPTIC VIBRATION',
+    sens: 'DRAG SENSITIVITY',
+    lang: 'LANGUAGE',
+    reset: 'RESET SAVE DATA',
+    wipe: 'WIPE',
+    on: 'ON',
+    off: 'OFF',
+    ready: 'READY',
+    decrypting: 'DECRYPTING...',
+    active: 'ACTIVE',
+    equip: 'EQUIP',
+    use: 'USE',
+    done: 'DONE',
+    max: 'MAX',
+    noRecords: 'NO RECORDS YET',
+    none: 'NONE',
+    tabShips: 'SHIPS',
+    tabTree: 'TREE',
+    tabDecrypt: 'DECRYPT',
+    tabGoal: 'GOAL',
+    tabTheme: 'THEME',
+    tabRank: 'RANK',
+    tabSet: 'SET',
+  },
+  JP: {
+    deploy: '出撃する',
+    hangar: '強化・機体',
+    decrypt: 'ガチャ復号',
+    rank: 'ランキング',
+    settings: '設定',
+    resume: '再開',
+    retry: 'リトライ',
+    title: 'タイトル',
+    paused: '一時停止',
+    cardPng: '結果画像',
+    chips: '所持チップ',
+    owned: '所持済',
+    noDup: '未所持優先（重複なし）',
+    bgm: 'BGM',
+    se: '効果音',
+    reduced: '画面揺れ・フラッシュ軽減',
+    quality: '画質モード',
+    haptics: '振動フィードバック',
+    sens: 'ドラッグ感度',
+    lang: '表示言語',
+    reset: 'セーブデータ初期化',
+    wipe: '初期化',
+    on: 'ON',
+    off: 'OFF',
+    ready: '準備完了',
+    decrypting: '復号中...',
+    active: '使用中',
+    equip: '装備',
+    use: '適用',
+    done: '受取済',
+    max: 'MAX',
+    noRecords: 'まだ記録がありません',
+    none: 'なし',
+    tabShips: '機体',
+    tabTree: '強化',
+    tabDecrypt: '復号',
+    tabGoal: '実績',
+    tabTheme: 'テーマ',
+    tabRank: '順位',
+    tabSet: '設定',
+  },
+};
+
 export class GameUI {
   private root: HTMLElement;
   private engine: GameEngine;
@@ -44,6 +145,14 @@ export class GameUI {
     this.engine = engine;
     this.data = data;
     this.applyThemeVars();
+  }
+
+  private lang(): AppLang {
+    return this.data.settings.lang === 'JP' ? 'JP' : 'EN';
+  }
+
+  private t(key: string): string {
+    return TEXT[this.lang()][key] ?? TEXT.EN[key] ?? key;
   }
 
   private applyThemeVars(): void {
@@ -90,9 +199,14 @@ export class GameUI {
 
     this.applyThemeVars();
     const claimable = countClaimableAchievements(this.data);
+    const modalActive =
+      this.hangarOpen ||
+      snap.phase === 'UPGRADE' ||
+      snap.phase === 'PAUSED' ||
+      snap.phase === 'RESULT';
 
     let html = `
-      <div class="top-utility">
+      <div class="top-utility ${modalActive ? 'dimmed' : ''}">
         <button class="icon-btn ${this.data.settings.bgmMuted ? 'muted' : ''}" data-action="toggle-bgm" aria-label="Toggle BGM">
           ${this.data.settings.bgmMuted ? ICONS.bgmOff : ICONS.bgmOn}
         </button>
@@ -143,9 +257,11 @@ export class GameUI {
         </div>
 
         <div class="title-hero">
-          <div class="title-kicker">LIVE AI DEMO // 60FPS</div>
-          <h1 class="glitch-title" data-text="CYBER//OVERLOAD">CYBER//OVERLOAD</h1>
-          <div class="title-sub">PROTOCOL ZERO</div>
+          <div class="title-scrim">
+            <div class="title-kicker">LIVE AI DEMO // 60FPS</div>
+            <h1 class="glitch-title" data-text="CYBER//OVERLOAD">CYBER//OVERLOAD</h1>
+            <div class="title-sub">PROTOCOL ZERO</div>
+          </div>
         </div>
 
         <div class="title-bottom">
@@ -160,22 +276,26 @@ export class GameUI {
 
           <button class="play-btn" data-action="start-run">
             ${ICONS.play}
-            <span>DEPLOY</span>
+            <span>${this.t('deploy')}</span>
           </button>
 
           <div class="title-nav-row">
             <button class="sub-btn" data-action="open-hangar" data-tab="SHIPS">
               ${ICONS.hangar}
-              <span>HANGAR</span>
+              <span>${this.t('hangar')}</span>
               ${claimable > 0 ? `<b class="badge">${claimable}</b>` : ''}
             </button>
             <button class="sub-btn" data-action="open-hangar" data-tab="DECRYPT">
               ${ICONS.bolt}
-              <span>DECRYPT</span>
+              <span>${this.t('decrypt')}</span>
             </button>
             <button class="sub-btn" data-action="open-hangar" data-tab="RANK">
               ${ICONS.rank}
-              <span>TOP 10</span>
+              <span>${this.t('rank')}</span>
+            </button>
+            <button class="sub-btn" data-action="open-hangar" data-tab="CONFIG">
+              ${ICONS.settings}
+              <span>${this.t('settings')}</span>
             </button>
           </div>
         </div>
@@ -256,9 +376,12 @@ export class GameUI {
         <div class="upgrade-sheet">
           <div class="upgrade-header">
             <div class="upgrade-lv">LV.${snap.level} OVERCLOCK</div>
-            <button class="reroll-btn ${snap.canReroll ? '' : 'disabled'}" data-action="reroll">
-              ${ICONS.retry} ${snap.rerollCost}
-            </button>
+            <div class="upgrade-reroll-group">
+              <span class="chip-pill mini">${ICONS.chip} ${formatCompact(this.data.chips)}</span>
+              <button class="reroll-btn ${snap.canReroll ? '' : 'disabled'}" data-action="reroll">
+                ${ICONS.retry} ${snap.rerollCost}
+              </button>
+            </div>
           </div>
           <div class="upgrade-cards">
             ${snap.upgradeChoices.map((c, idx) => `
@@ -281,11 +404,14 @@ export class GameUI {
     return `
       <div class="modal-backdrop">
         <div class="center-card">
-          <h2>PAUSED</h2>
+          <h2>${this.t('paused')}</h2>
           <div class="stack-btns">
-            <button class="play-btn" data-action="pause">${ICONS.play}<span>RESUME</span></button>
-            <button class="sub-btn full" data-action="start-run">${ICONS.retry}<span>RESTART</span></button>
-            <button class="sub-btn full" data-action="to-title"><span>TITLE</span></button>
+            <button class="play-btn" data-action="pause">${ICONS.play}<span>${this.t('resume')}</span></button>
+            <button class="sub-btn full" data-action="start-run">${ICONS.retry}<span>${this.t('retry')}</span></button>
+            <div class="result-sub-row">
+              <button class="sub-btn" data-action="open-hangar" data-tab="CONFIG">${ICONS.settings}<span>${this.t('settings')}</span></button>
+              <button class="sub-btn" data-action="to-title"><span>${this.t('title')}</span></button>
+            </div>
           </div>
         </div>
       </div>
@@ -319,10 +445,10 @@ export class GameUI {
           ${this.shareStatus ? `<div class="share-toast">${this.shareStatus}</div>` : ''}
 
           <div class="result-actions">
-            <button class="play-btn" data-action="start-run">${ICONS.retry}<span>RETRY</span></button>
+            <button class="play-btn" data-action="start-run">${ICONS.retry}<span>${this.t('retry')}</span></button>
             <div class="result-sub-row">
-              <button class="sub-btn" data-action="share-card">${ICONS.share}<span>CARD PNG</span></button>
-              <button class="sub-btn" data-action="to-title"><span>TITLE</span></button>
+              <button class="sub-btn" data-action="share-card">${ICONS.share}<span>${this.t('cardPng')}</span></button>
+              <button class="sub-btn" data-action="to-title"><span>${this.t('title')}</span></button>
             </div>
           </div>
         </div>
@@ -332,13 +458,13 @@ export class GameUI {
 
   private renderHangarModal(claimable: number): string {
     const tabs: { id: HangarTab; label: string; dot?: boolean }[] = [
-      { id: 'SHIPS', label: 'SHIPS' },
-      { id: 'TREE', label: 'TREE' },
-      { id: 'DECRYPT', label: 'DECRYPT' },
-      { id: 'MISSIONS', label: 'GOAL', dot: claimable > 0 },
-      { id: 'THEME', label: 'THEME' },
-      { id: 'RANK', label: 'RANK' },
-      { id: 'CONFIG', label: 'SET' },
+      { id: 'SHIPS', label: this.t('tabShips') },
+      { id: 'TREE', label: this.t('tabTree') },
+      { id: 'DECRYPT', label: this.t('tabDecrypt') },
+      { id: 'MISSIONS', label: this.t('tabGoal'), dot: claimable > 0 },
+      { id: 'THEME', label: this.t('tabTheme') },
+      { id: 'RANK', label: this.t('tabRank') },
+      { id: 'CONFIG', label: this.t('tabSet') },
     ];
 
     let body = '';
@@ -351,13 +477,13 @@ export class GameUI {
     else body = this.renderConfigTab();
 
     return `
-      <div class="modal-backdrop">
+      <div class="modal-backdrop hangar-layer">
         <div class="hangar-sheet">
           <div class="hangar-head">
             <div class="chip-pill">${ICONS.chip} ${formatCompact(this.data.chips)}</div>
-            <button class="icon-btn" data-action="close-hangar" aria-label="Close">${ICONS.close}</button>
+            <button class="icon-btn close-btn" data-action="close-hangar" aria-label="Close">${ICONS.close}</button>
           </div>
-          <div class="tab-strip">
+          <div class="tab-grid">
             ${tabs.map((t) => `
               <button class="tab-btn ${this.hangarTab === t.id ? 'active' : ''}" data-action="set-tab" data-tab="${t.id}">
                 ${t.label}${t.dot ? ' •' : ''}
@@ -382,7 +508,7 @@ export class GameUI {
                 <div class="hc-title">${s.name} <small>${s.tag}</small></div>
                 <div class="hc-stats">SPD ${Math.round(s.speed * 100)} · DMG ${Math.round(s.damage * 100)} · GRZ ${s.grazeRadius} · SHD ${s.shields}</div>
               </div>
-              <div class="hc-action">${selected ? 'ACTIVE' : unlocked ? 'EQUIP' : `${s.unlockCost}`}</div>
+              <div class="hc-action">${selected ? this.t('active') : unlocked ? this.t('equip') : `${s.unlockCost}`}</div>
             </button>
           `;
         }).join('')}
@@ -404,7 +530,7 @@ export class GameUI {
                 <div class="hc-title">${n.name} <small>LV.${lv}/${n.maxLevel}</small></div>
                 <div class="hc-stats">${n.shortTag} ${n.perLevelText} / LV</div>
               </div>
-              <div class="hc-action">${isMax ? 'MAX' : `${cost}`}</div>
+              <div class="hc-action">${isMax ? this.t('max') : `${cost}`}</div>
             </button>
           `;
         }).join('')}
@@ -415,28 +541,36 @@ export class GameUI {
   private renderDecryptTab(): string {
     const ownedChips = GACHA_POOL.filter((g) => g.type === 'CHIP' && this.data.ownedGachaIds.includes(g.id));
     const ownedTrails = GACHA_POOL.filter((g) => g.type === 'TRAIL' && this.data.ownedGachaIds.includes(g.id));
+    const unownedCount = GACHA_POOL.filter((g) => !this.data.ownedGachaIds.includes(g.id)).length;
 
     return `
       <div class="decrypt-wrap">
         <div class="decrypt-box ${this.decryptAnimating ? 'spin' : ''}" style="--rarity:${this.lastDecrypt ? RARITY_COLORS[this.lastDecrypt.item.rarity] : 'var(--c-primary)'}">
           ${this.decryptAnimating
-            ? `<div class="decrypt-code">DECRYPTING...</div>`
+            ? `<div class="decrypt-code">${this.t('decrypting')}</div>`
             : this.lastDecrypt
               ? `
                 <div class="decrypt-rarity">${this.lastDecrypt.item.rarity}</div>
                 <div class="decrypt-name">${this.lastDecrypt.item.name}</div>
-                <div class="decrypt-stat">${this.lastDecrypt.isDuplicate ? `DUP +${this.lastDecrypt.refundChips} CHIPS` : this.lastDecrypt.item.statText}</div>
+                <div class="decrypt-stat">${this.lastDecrypt.isDuplicate ? `DUP +${this.lastDecrypt.refundChips} ${this.t('chips')}` : this.lastDecrypt.item.statText}</div>
               `
-              : `<div class="decrypt-code">READY // ${DECRYPT_COST} CHIPS</div>`
+              : `<div class="decrypt-code">${this.t('ready')} // ${DECRYPT_COST}</div>`
           }
         </div>
         <button class="play-btn ${this.data.chips < DECRYPT_COST ? 'disabled' : ''}" data-action="pull-gacha">
-          ${ICONS.bolt}<span>DECRYPT ${DECRYPT_COST}</span>
+          ${ICONS.bolt}<span>${this.t('decrypt')} ${DECRYPT_COST}</span>
         </button>
+
+        <div class="odds-bar">
+          ${GACHA_RATES.map((r) => `
+            <span style="color:${RARITY_COLORS[r.rarity]}">${r.rarity} ${r.pct}%</span>
+          `).join('')}
+        </div>
+        <div class="odds-note">${this.t('owned')} ${GACHA_POOL.length - unownedCount}/${GACHA_POOL.length} · ${this.t('noDup')}</div>
 
         <div class="mini-head">CHIPS (${this.data.equippedChips.length}/3)</div>
         <div class="chip-grid">
-          ${ownedChips.length === 0 ? `<div class="empty-txt">NONE</div>` : ownedChips.map((c) => `
+          ${ownedChips.length === 0 ? `<div class="empty-txt">${this.t('none')}</div>` : ownedChips.map((c) => `
             <button class="tiny-pill ${this.data.equippedChips.includes(c.id) ? 'on' : ''}" data-action="equip-chip" data-id="${c.id}">
               ${c.name} <small>${c.statText}</small>
             </button>
@@ -455,6 +589,7 @@ export class GameUI {
   }
 
   private renderMissionsTab(): string {
+    const isJp = this.lang() === 'JP';
     return `
       <div class="list-stack">
         ${ACHIEVEMENTS.map((a) => {
@@ -462,14 +597,15 @@ export class GameUI {
           const done = prog >= a.target;
           const claimed = this.data.achClaimed.includes(a.id);
           const pct = Math.min(100, (prog / a.target) * 100);
+          const label = isJp ? (ACH_JP[a.id] ?? a.title) : a.title;
           return `
             <button class="hangar-card ${done && !claimed ? 'buyable' : ''}" data-action="claim-ach" data-id="${a.id}" ${!done || claimed ? 'disabled' : ''}>
               <div class="hc-main">
-                <div class="hc-title">${a.title}</div>
+                <div class="hc-title">${label}</div>
                 <div class="hc-prog"><div style="width:${pct.toFixed(0)}%"></div></div>
                 <div class="hc-stats">${formatCompact(Math.min(prog, a.target))} / ${formatCompact(a.target)}</div>
               </div>
-              <div class="hc-action">${claimed ? 'DONE' : `+${a.reward}`}</div>
+              <div class="hc-action">${claimed ? this.t('done') : `+${a.reward}`}</div>
             </button>
           `;
         }).join('')}
@@ -493,7 +629,7 @@ export class GameUI {
                   <span style="background:${t.bg}"></span>
                 </div>
               </div>
-              <div class="hc-action">${active ? 'ACTIVE' : 'USE'}</div>
+              <div class="hc-action">${active ? this.t('active') : this.t('use')}</div>
             </button>
           `;
         }).join('')}
@@ -516,7 +652,7 @@ export class GameUI {
           `).join('')}
         </div>
         <div class="list-stack">
-          ${entries.length === 0 ? `<div class="empty-txt">NO RECORDS YET</div>` : entries.map((e, i) => `
+          ${entries.length === 0 ? `<div class="empty-txt">${this.t('noRecords')}</div>` : entries.map((e, i) => `
             <div class="rank-row">
               <span class="r-idx">#${i + 1}</span>
               <span class="r-tag">${e.tag}</span>
@@ -533,27 +669,39 @@ export class GameUI {
     const s = this.data.settings;
     return `
       <div class="list-stack">
+        <button class="hangar-card" data-action="toggle-bgm">
+          <div class="hc-main"><div class="hc-title">${this.t('bgm')}</div></div>
+          <div class="hc-action">${s.bgmMuted ? this.t('off') : this.t('on')}</div>
+        </button>
+        <button class="hangar-card" data-action="toggle-se">
+          <div class="hc-main"><div class="hc-title">${this.t('se')}</div></div>
+          <div class="hc-action">${s.seMuted ? this.t('off') : this.t('on')}</div>
+        </button>
+        <button class="hangar-card" data-action="toggle-lang">
+          <div class="hc-main"><div class="hc-title">${this.t('lang')}</div></div>
+          <div class="hc-action">${this.lang()}</div>
+        </button>
         <button class="hangar-card" data-action="toggle-opt" data-opt="reducedMotion">
-          <div class="hc-main"><div class="hc-title">REDUCED FLASH / SHAKE</div></div>
-          <div class="hc-action">${s.reducedMotion ? 'ON' : 'OFF'}</div>
+          <div class="hc-main"><div class="hc-title">${this.t('reduced')}</div></div>
+          <div class="hc-action">${s.reducedMotion ? this.t('on') : this.t('off')}</div>
         </button>
         <button class="hangar-card" data-action="toggle-quality">
-          <div class="hc-main"><div class="hc-title">GRAPHICS QUALITY</div></div>
+          <div class="hc-main"><div class="hc-title">${this.t('quality')}</div></div>
           <div class="hc-action">${s.quality}</div>
         </button>
         <button class="hangar-card" data-action="toggle-opt" data-opt="haptics">
-          <div class="hc-main"><div class="hc-title">HAPTIC VIBRATION</div></div>
-          <div class="hc-action">${s.haptics ? 'ON' : 'OFF'}</div>
+          <div class="hc-main"><div class="hc-title">${this.t('haptics')}</div></div>
+          <div class="hc-action">${s.haptics ? this.t('on') : this.t('off')}</div>
         </button>
         <div class="hangar-card slider-card">
           <div class="hc-main">
-            <div class="hc-title">DRAG SENSITIVITY <small>${s.sensitivity.toFixed(2)}×</small></div>
+            <div class="hc-title">${this.t('sens')} <small>${s.sensitivity.toFixed(2)}×</small></div>
             <input id="sens-slider" type="range" min="0.6" max="1.9" step="0.05" value="${s.sensitivity}" />
           </div>
         </div>
         <button class="hangar-card danger-card" data-action="reset-data">
-          <div class="hc-main"><div class="hc-title">RESET SAVE DATA</div></div>
-          <div class="hc-action">WIPE</div>
+          <div class="hc-main"><div class="hc-title">${this.t('reset')}</div></div>
+          <div class="hc-action">${this.t('wipe')}</div>
         </button>
       </div>
     `;
@@ -576,6 +724,10 @@ export class GameUI {
           savePersistentData(this.data);
           this.engine.setPersistentData(this.data);
           this.render();
+        } else if (act === 'toggle-lang') {
+          this.data.settings.lang = this.lang() === 'JP' ? 'EN' : 'JP';
+          savePersistentData(this.data);
+          this.render();
         } else if (act === 'pause') {
           this.engine.togglePause();
         } else if (act === 'select-mode') {
@@ -583,9 +735,11 @@ export class GameUI {
           this.engine.setMode(el.dataset.mode as GameMode);
         } else if (act === 'start-run') {
           this.shareStatus = '';
+          this.hangarOpen = false;
           this.engine.startRun();
         } else if (act === 'to-title') {
           this.shareStatus = '';
+          this.hangarOpen = false;
           this.engine.returnToTitle();
         } else if (act === 'trigger-emp') {
           this.engine.triggerEmp();

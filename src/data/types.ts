@@ -152,7 +152,8 @@ export interface RankEntry {
   rank: RankGrade;
 }
 
-export type RankGrade = 'B' | 'A' | 'S' | 'S+' | 'SS' | 'SSS';
+export type RankGrade = 'C' | 'B' | 'A' | 'S' | 'S+' | 'SS' | 'SSS';
+export type AppLang = 'EN' | 'JP';
 
 export interface SettingsData {
   bgmMuted: boolean;
@@ -162,6 +163,7 @@ export interface SettingsData {
   sensitivity: number;
   haptics: boolean;
   playerTag: string;
+  lang: AppLang;
 }
 
 export interface PersistentData {

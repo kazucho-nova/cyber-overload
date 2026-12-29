@@ -58,6 +58,7 @@ export function createDefaultData(): PersistentData {
       sensitivity: 1.15,
       haptics: true,
       playerTag: 'OPZ',
+      lang: 'EN',
     },
   };
 }

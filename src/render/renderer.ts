@@ -31,6 +31,7 @@ export interface RenderState {
   bulletTimeFactor: number; // < 1 when slowed
   highRiskLineY: number;
   highRiskActive: boolean;
+  isTitle: boolean;
   player: {
     x: number;
     y: number;
@@ -330,7 +331,8 @@ export class GameRenderer {
   }
 
   private drawHighRiskLine(ctx: CanvasRenderingContext2D, state: RenderState): void {
-    const { width, highRiskLineY, highRiskActive, theme, time } = state;
+    const { width, highRiskLineY, highRiskActive, theme, time, isTitle } = state;
+    if (isTitle) return;
     ctx.save();
     ctx.strokeStyle = highRiskActive ? theme.gold : theme.primary;
     ctx.globalAlpha = highRiskActive ? 0.65 + 0.25 * Math.sin(time * 12) : 0.24;

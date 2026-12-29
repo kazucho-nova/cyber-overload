@@ -7,7 +7,7 @@
   --c-gold: #ffd94a;
   --c-text: #eef8ff;
   --c-dim: #7da3b8;
-  --c-panel: rgba(7, 13, 28, 0.9);
+  --c-panel: rgba(7, 13, 28, 0.92);
   --c-border: rgba(0, 240, 255, 0.42);
 }
 
@@ -63,22 +63,30 @@ button, input {
   pointer-events: auto;
 }
 
-/* Top right utility controls */
+/* Top right utility controls (44x44px min tap target, 8px gap) */
 .top-utility {
   position: absolute;
   top: max(10px, env(safe-area-inset-top));
   right: 10px;
   display: flex;
-  gap: 6px;
-  z-index: 30;
+  gap: 8px;
+  z-index: 20;
+  transition: opacity 0.16s ease;
+}
+
+.top-utility.dimmed {
+  opacity: 0.22;
+  pointer-events: none;
 }
 
 .icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
   border: 1px solid var(--c-border);
-  background: rgba(5, 10, 22, 0.72);
+  background: rgba(5, 10, 22, 0.78);
   color: var(--c-primary);
   display: grid;
   place-items: center;
@@ -91,6 +99,11 @@ button, input {
   opacity: 0.65;
 }
 
+.close-btn {
+  color: var(--c-text);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
 /* TITLE */
 .title-overlay {
   position: absolute;
@@ -99,14 +112,17 @@ button, input {
   flex-direction: column;
   justify-content: space-between;
   padding: max(12px, env(safe-area-inset-top)) 14px max(18px, env(safe-area-inset-bottom));
-  background: linear-gradient(180deg, rgba(2, 4, 10, 0.45) 0%, rgba(2, 4, 10, 0.08) 48%, rgba(2, 4, 10, 0.78) 100%);
+  background: linear-gradient(180deg, rgba(2, 4, 10, 0.56) 0%, rgba(2, 4, 10, 0.28) 46%, rgba(2, 4, 10, 0.84) 100%);
+  overflow: hidden;
 }
 
 .title-chip-bar {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   align-items: center;
-  padding-right: 90px;
+  padding-right: 108px;
+  min-height: 44px;
 }
 
 .chip-pill, .ship-pill {
@@ -115,11 +131,16 @@ button, input {
   gap: 5px;
   font-family: "Share Tech Mono", monospace;
   font-size: 12px;
-  padding: 5px 10px;
+  padding: 6px 10px;
   border-radius: 999px;
-  background: rgba(4, 10, 22, 0.78);
+  background: rgba(4, 10, 22, 0.84);
   border: 1px solid var(--c-border);
   color: var(--c-gold);
+}
+
+.chip-pill.mini {
+  font-size: 11px;
+  padding: 5px 8px;
 }
 
 .ship-pill {
@@ -127,33 +148,55 @@ button, input {
 }
 
 .title-hero {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+  max-width: 100%;
+  padding: 0 2px;
+  margin-top: 4vh;
+  overflow: hidden;
+}
+
+.title-scrim {
+  width: 100%;
+  max-width: 100%;
+  padding: 16px 10px 14px;
+  border-radius: 14px;
   text-align: center;
-  margin-top: 8vh;
+  background: radial-gradient(ellipse at center, rgba(3, 6, 16, 0.82) 0%, rgba(3, 6, 16, 0.5) 70%, rgba(3, 6, 16, 0) 100%);
+  overflow: hidden;
 }
 
 .title-kicker {
   font-family: "Share Tech Mono", monospace;
   font-size: 11px;
-  letter-spacing: 0.24em;
+  letter-spacing: 0.2em;
   color: var(--c-primary);
-  opacity: 0.9;
+  opacity: 0.95;
 }
 
 .glitch-title {
-  margin: 6px 0 2px;
+  margin: 6px 0 4px;
+  max-width: 100%;
   font-family: "Orbitron", sans-serif;
-  font-size: clamp(28px, 7.8vw, 40px);
+  font-size: clamp(22px, 7.2vw, 34px);
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
+  line-height: 1.12;
   color: #fff;
-  text-shadow: -2px 0 var(--c-secondary), 2px 0 var(--c-primary);
+  white-space: nowrap;
+  overflow: clip;
+  text-shadow: -1px 0 var(--c-secondary), 1px 0 var(--c-primary), 0 2px 14px rgba(0, 0, 0, 0.85);
 }
 
 .title-sub {
   font-family: "Orbitron", sans-serif;
   font-size: 13px;
-  letter-spacing: 0.42em;
+  font-weight: 700;
+  letter-spacing: 0.34em;
   color: var(--c-gold);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
 }
 
 .title-bottom {
@@ -164,21 +207,23 @@ button, input {
 
 .mode-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
 }
 
 .mode-btn {
-  padding: 9px 4px;
+  min-height: 44px;
+  padding: 8px 4px;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(6, 12, 26, 0.78);
+  background: rgba(6, 12, 26, 0.82);
   color: var(--c-dim);
   font-size: 10px;
   font-weight: 700;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   cursor: pointer;
 }
@@ -186,13 +231,13 @@ button, input {
 .mode-btn small {
   font-family: "Share Tech Mono", monospace;
   font-size: 9px;
-  opacity: 0.8;
+  opacity: 0.85;
 }
 
 .mode-btn.active {
   color: var(--c-text);
   border-color: var(--c-primary);
-  background: rgba(0, 240, 255, 0.14);
+  background: rgba(0, 240, 255, 0.16);
 }
 
 .play-btn {
@@ -204,7 +249,7 @@ button, input {
   color: #050812;
   font-size: 17px;
   font-weight: 900;
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -224,24 +269,26 @@ button, input {
 
 .title-nav-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .sub-btn {
   position: relative;
-  height: 42px;
+  min-height: 44px;
+  padding: 6px 4px;
   border-radius: 8px;
   border: 1px solid var(--c-border);
-  background: rgba(6, 12, 26, 0.82);
+  background: rgba(6, 12, 26, 0.84);
   color: var(--c-text);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
+  white-space: nowrap;
 }
 
 .sub-btn.full {
@@ -267,7 +314,7 @@ button, input {
 .hud-layer {
   position: absolute;
   inset: 0;
-  padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  padding: max(12px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -277,7 +324,7 @@ button, input {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  padding-right: 118px;
+  padding-right: 162px;
 }
 
 .hud-score {
@@ -348,7 +395,7 @@ button, input {
 .xp-label {
   position: absolute;
   left: 12px;
-  top: 62px;
+  top: 64px;
   font-family: "Share Tech Mono", monospace;
   font-size: 10px;
   color: var(--c-accent);
@@ -357,7 +404,7 @@ button, input {
 
 .boss-bar-wrap {
   position: absolute;
-  top: 76px;
+  top: 80px;
   left: 14px;
   right: 14px;
 }
@@ -388,7 +435,7 @@ button, input {
   position: absolute;
   left: 50%;
   transform: translateX(-50%);
-  top: 102px;
+  top: 108px;
   padding: 4px 12px;
   border-radius: 99px;
   font-family: "Orbitron", sans-serif;
@@ -400,19 +447,19 @@ button, input {
 }
 
 .buff-pill.primary {
-  top: 128px;
+  top: 134px;
   border-color: var(--c-primary);
   color: var(--c-primary);
 }
 
 .buff-pill.gold {
-  top: 152px;
+  top: 160px;
 }
 
 .combo-float {
   position: absolute;
   right: 14px;
-  top: 112px;
+  top: 118px;
   text-align: right;
 }
 
@@ -456,9 +503,9 @@ button, input {
 
 .warn-line {
   font-family: "Orbitron", sans-serif;
-  font-size: 20px;
+  font-size: clamp(16px, 5vw, 20px);
   font-weight: 900;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: #fff;
   text-shadow: 0 0 12px var(--c-danger);
 }
@@ -501,7 +548,7 @@ button, input {
   position: relative;
   flex: 1;
   max-width: 210px;
-  height: 44px;
+  height: 46px;
   border-radius: 10px;
   border: 1px solid var(--c-border);
   background: rgba(6, 12, 26, 0.82);
@@ -550,18 +597,24 @@ button, input {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(2, 5, 12, 0.78);
+  background: rgba(2, 5, 12, 0.82);
   backdrop-filter: blur(8px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  z-index: 25;
+  padding: 14px;
+  z-index: 30;
   pointer-events: auto;
+  overflow: hidden;
+}
+
+.modal-backdrop.hangar-layer {
+  z-index: 40;
 }
 
 .upgrade-sheet, .result-card, .center-card, .hangar-sheet {
   width: 100%;
+  max-width: 100%;
   max-height: 88dvh;
   background: var(--c-panel);
   border: 1px solid var(--c-border);
@@ -570,17 +623,25 @@ button, input {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-x: hidden;
 }
 
 .upgrade-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
+}
+
+.upgrade-reroll-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .upgrade-lv {
   font-family: "Orbitron", sans-serif;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 900;
   color: var(--c-gold);
 }
@@ -589,7 +650,8 @@ button, input {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 7px 12px;
+  min-height: 38px;
+  padding: 6px 12px;
   border-radius: 8px;
   border: 1px solid var(--c-gold);
   background: rgba(255, 217, 74, 0.14);
@@ -748,43 +810,70 @@ button, input {
 
 /* Hangar */
 .hangar-sheet {
-  height: 82dvh;
+  height: 84dvh;
 }
 
 .hangar-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 8px;
 }
 
-.tab-strip {
-  display: flex;
-  gap: 4px;
-  overflow-x: auto;
-  padding-bottom: 2px;
+/* 2-row responsive tab grid so all 7 tabs fit on 390px without overflow */
+.tab-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
 }
 
 .tab-btn {
-  flex: 0 0 auto;
-  padding: 7px 10px;
-  border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.04);
+  min-height: 40px;
+  padding: 6px 4px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
   color: var(--c-dim);
-  font-size: 10px;
+  font-size: 11px;
+  font-weight: 700;
   cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tab-btn.active {
   color: var(--c-primary);
   border-color: var(--c-primary);
-  background: rgba(0, 240, 255, 0.14);
+  background: rgba(0, 240, 255, 0.16);
 }
 
+/* Dark-neon thin custom scrollbar */
 .hangar-body {
   flex: 1;
   overflow-y: auto;
-  padding-right: 2px;
+  overflow-x: hidden;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 240, 255, 0.45) rgba(5, 10, 22, 0.4);
+}
+
+.hangar-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.hangar-body::-webkit-scrollbar-track {
+  background: rgba(5, 10, 22, 0.45);
+  border-radius: 99px;
+}
+
+.hangar-body::-webkit-scrollbar-thumb {
+  background: rgba(0, 240, 255, 0.45);
+  border-radius: 99px;
+}
+
+.hangar-body::-webkit-scrollbar-thumb:hover {
+  background: var(--c-primary);
 }
 
 .list-stack {
@@ -824,6 +913,7 @@ button, input {
 
 .hc-main {
   flex: 1;
+  min-width: 0;
 }
 
 .hc-title {
@@ -848,6 +938,7 @@ button, input {
   font-size: 11px;
   font-weight: 900;
   color: var(--c-gold);
+  white-space: nowrap;
 }
 
 .hc-prog {
@@ -880,28 +971,32 @@ button, input {
 .decrypt-wrap {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
+  overflow-x: hidden;
 }
 
 .decrypt-box {
-  height: 128px;
+  height: 122px;
   border-radius: 12px;
   border: 2px solid var(--rarity, var(--c-primary));
-  background: rgba(4, 8, 18, 0.9);
+  background: rgba(4, 8, 18, 0.92);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 4px;
+  overflow: hidden;
+  padding: 8px;
 }
 
-.decrypt-box.spin {
-  animation: decryptShake 0.08s infinite alternate;
+.decrypt-box.spin .decrypt-code {
+  display: inline-block;
+  animation: decryptPulse 0.12s infinite alternate;
 }
 
-@keyframes decryptShake {
-  from { transform: translateX(-3px); }
-  to { transform: translateX(3px); }
+@keyframes decryptPulse {
+  from { transform: scale(0.96); opacity: 0.7; }
+  to { transform: scale(1.04); opacity: 1; }
 }
 
 .decrypt-rarity {
@@ -912,14 +1007,35 @@ button, input {
 
 .decrypt-name {
   font-family: "Orbitron", sans-serif;
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 900;
+  text-align: center;
 }
 
 .decrypt-stat, .decrypt-code {
   font-family: "Share Tech Mono", monospace;
   font-size: 12px;
   color: var(--c-gold);
+}
+
+.odds-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: "Share Tech Mono", monospace;
+  font-size: 10px;
+}
+
+.odds-note {
+  text-align: center;
+  font-family: "Share Tech Mono", monospace;
+  font-size: 10px;
+  color: var(--c-dim);
 }
 
 .mini-head {
@@ -935,7 +1051,7 @@ button, input {
 }
 
 .tiny-pill {
-  padding: 6px 9px;
+  padding: 7px 10px;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.14);
   background: rgba(255, 255, 255, 0.04);
@@ -960,7 +1076,7 @@ button, input {
 
 .tag-row input {
   width: 72px;
-  padding: 5px 8px;
+  padding: 6px 8px;
   border-radius: 6px;
   border: 1px solid var(--c-border);
   background: rgba(0, 0, 0, 0.5);
@@ -971,6 +1087,7 @@ button, input {
 
 .mode-strip {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-bottom: 8px;
 }
@@ -1006,7 +1123,7 @@ button, input {
 
 .ach-toast {
   position: absolute;
-  top: 58px;
+  top: 60px;
   left: 50%;
   transform: translateX(-50%);
   padding: 7px 14px;
@@ -1017,5 +1134,31 @@ button, input {
   font-size: 11px;
   font-weight: 900;
   white-space: nowrap;
-  z-index: 40;
+  z-index: 50;
+}
+
+@media (max-width: 520px) {
+  .title-overlay {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .glitch-title {
+    font-size: clamp(21px, 6.9vw, 31px);
+    letter-spacing: 0.01em;
+  }
+  .title-sub {
+    letter-spacing: 0.28em;
+    font-size: 12px;
+  }
+  .sub-btn {
+    font-size: 9.5px;
+    gap: 3px;
+  }
+  .hangar-sheet {
+    padding: 14px;
+  }
+  .tab-btn {
+    font-size: 11px;
+    min-height: 40px;
+  }
 }
